@@ -1,85 +1,111 @@
-# RadOS
-RadOS — Recursive Architecture Development Operating System
-From Spec to System: A Complete, Deployable Implementation
+# RadOS — Recursive Architecture Development Operating System
 
-After analyzing RADS v1.0, I identified that the most critical gap was between specification and deployment. The following is a complete, production-oriented implementation that addresses every major weakness while preserving the core vision. I call it RadOS — treating recursive architecture not as a framework feature but as an operating system capability.
-Design Philosophy (What Changed From RADS v1)
-RADS v1 Gap	RadOS Solution
-Pure LLM decomposition (unreliable)	Hybrid decomposition: DNA pattern matching → template library → LLM fallback with schema validation
-Compositional synthesis is hand-waved	Beam search over capability compatibility graph with concrete scoring
-No retry, circuit breaker, or cost model	Production execution engine with resilience patterns, cost tracking, adaptive routing
-No bootstrapping path	Seed capability library + capability bootstrapping protocol
-No testing framework	Architecture replay tests + regression suite
-Memory layers are conceptual	SQLite-backed multi-layer memory with working/episodic/semantic stores
-No self-improvement loop implementation	Recursive self-improvement daemon with human-gated integration
-Complete Implementation
+> **RADOS is a deployable framework where agent systems design, validate, and execute their own architectures — then improve them over time.**
 
-RadOS provides a complete, working system — not just a specification. The architecture balances theoretical rigor (formal capability contracts, typed DAGs, provable termination conditions) with engineering pragmatism (retry policies, circuit breakers, cost tracking, concrete adapters). The recursive self-improvement loop is implemented end-to-end, making RadOS a system that genuinely can architect itself — bounded always by governance gates and human oversight.
+Most orchestration frameworks (LangGraph, CrewAI, AutoGen) require **you** to design the agent graph. RadOS flips this: agents architect the graph, validate it against contracts, execute it with full resilience, and evolve successful patterns into reusable **Architecture DNA**.
 
-Production Deployment Guide
+---
 
-# Install
+## Core Idea
+
+```
+Intent → Decompose → Resolve → Synthesize → Validate → Execute → Evaluate → Evolve
+                                                                          │
+                                                                          └── 🔁
+```
+
+Given a goal, RadOS recursively decomposes it into atomic capabilities, resolves them against a registry, synthesizes a validated DAG, executes it with retry/circuit-breaker/fallback logic, scores the result against your intent — then **persists winning architectures as DNA** for instant reuse.
+
+If the system underperforms, it generates a self-improvement intent and recursively re-architects itself. Always gated by human oversight.
+
+---
+
+## Features
+
+- **3-Tier Decomposition** — DNA pattern matching → rule templates → structured LLM prompting with schema validation
+- **Beam Search Synthesis** — finds optimal capability compositions using a compatibility graph with cost/latency pruning
+- **9-Point Static Validation** — cycle detection, schema compatibility, connectivity, governance, budgets, fallbacks, security boundaries, side-effect conflicts, gate ordering
+- **Resilient Execution** — async topological execution, parallel node groups, exponential backoff retries, per-capability circuit breakers, checkpoint/resume
+- **Evolutionary Loop** — EMA-based fitness tracking, DNA persistence, automatic self-improvement intent generation
+- **Multi-Layer Memory** — working (ephemeral), episodic (persistent history), semantic (knowledge graph), all SQLite-backed
+- **9 Seed Capabilities** — text summarizer, classifier, entity extractor, data validator/transformer, web search, document retriever, report generator, human review gate
+- **Framework Adapters** — LangGraph, CrewAI, MCP server ready
+- **OpenTelemetry-Compatible Tracing** — span-level observability out of the box
+
+---
+
+## Quick Start
+
+```python
 pip install rados
 
-# Quick start — zero-config
-from rads import RADS
+from rads import RADS, Intent
+from rads.capabilities.seed import bootstrap_registry
+
+# Initialize and load seed capabilities
 rads = RADS()
+bootstrap_registry(rads.registry)
 
-# Register your capabilities
-rads.register_capability(my_tool_capability)
-
-# Run any task
-result = rads.process_sync(
-    Intent(
-        description="Research and summarize quantum computing advances",
-        domain="research",
-        human_oversight="review_final"
-    )
+# Define what you want done — not how
+intent = Intent(
+    description="Analyze Q3 earnings and generate an investor memo",
+    domain="financial_analysis",
+    quality_gates=[{"metric": "accuracy", "operator": ">", "threshold": 0.85}],
+    human_oversight="review_final",
+    budget={"max_latency_ms": 60000},
 )
 
-┌─────────────────────────────────────────────────────────────────────────┐
-│                            RADOS v2.0                                   │
-│                                                                         │
-│  ┌───────────────────────────────────────────────────────────────────┐ │
-│  │                      RADS Orchestrator                            │ │
-│  │                                                                   │ │
-│  │  ┌─────────┐  ┌──────────────┐  ┌───────────┐  ┌──────────────┐ │ │
-│  │  │ Intent   │→│ Decomposer   │→│ Synthesizer│→│  Validator   │ │ │
-│  │  │ (Input)  │  │ (NLP + DNA   │  │ (Beam     │  │ (Static      │ │ │
-│  │  │          │  │  lookup)     │  │  Search)   │  │  checks)     │ │ │
-│  │  └─────────┘  └──────────────┘  └───────────┘  └──────┬───────┘ │ │
-│  │                                                        │        │ │
-│  │  ┌──────────┐  ┌──────────────┐  ┌───────────────┐    │        │ │
-│  │  │ Executor  │←│ Validator    │  │ DNA Registry  │    │        │ │
-│  │  │ (DAG Run) │  │ (results)    │  │ (Templates)   │    │        │ │
-│  │  └────┬─────┘  └──────────────┘  └───────────────┘    │        │ │
-│  │       │                                                  │        │ │
-│  │       ▼                                                  │        │ │
-│  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  │        │ │
-│  │  │ Evaluator    │→│ DNA Registry │→│ Evolution    │→┐│        │ │
-│  │  │ (Score)      │  │ (Persist)    │  │ Engine       │││        │ │
-│  │  └──────────────┘  └──────────────┘  └──────────────┘││        │ │
-│  │                                                        ││        │ │
-│  │  ╔══════════════════════════════════════════════════╗   ││        │ │
-│  │  ║   RECURSIVE SELF-IMPROVEMENT LOOP                ║◄─┘┘        │ │
-│  │  ║   If improvement needed → new Intent → repeat    ║            │ │
-│  │  ╚══════════════════════════════════════════════════╝            │ │
-│  └───────────────────────────────────────────────────────────────────┘ │
-│                                                                       │
-│  ┌───────────────────────────────────────────────────────────────────┐ │
-│  │                        Shared Infrastructure                      │ │
-│  │                                                                   │ │
-│  │  ┌────────────┐ ┌──────────────┐ ┌───────────────┐ ┌───────────┐ │ │
-│  │  │Capability  │ │ Episodic     │ │ Semantic      │ │ Telemetry │ │ │
-│  │  │ Registry   │ │ Memory       │ │ Memory        │ │ Tracer    │ │ │
-│  │  │ (SQLite)   │ │ (SQLite)     │ │ (SQLite)      │ │ (OTel)    │ │ │
-│  │  └────────────┘ └──────────────┘ └───────────────┘ └───────────┘ │ │
-│  └───────────────────────────────────────────────────────────────────┘ │
-│                                                                       │
-│  ┌───────────────────────────────────────────────────────────────────┐ │
-│  │                     Adapters                                      │ │
-│  │  ┌────────────┐  ┌────────────┐  ┌────────────┐                  │ │
-│  │  │ LangGraph  │  │ CrewAI     │  │ MCP Server │                  │ │
-│  │  └────────────┘  └────────────┘  └────────────┘                  │ │
-│  └───────────────────────────────────────────────────────────────────┘ │
-└─────────────────────────────────────────────────────────────────────────┘
+# RadOS decomposes, synthesizes, validates, executes, and learns
+result = rads.process_sync(intent, context={"earnings_data": {...}})
+```
+
+---
+
+## Architecture
+
+```
+┌─────────┐    ┌──────────────┐    ┌─────────────┐    ┌──────────┐
+│  Intent  │───▶│  Decomposer  │───▶│  Synthesizer│───▶│Validator │
+└─────────┘    │  (Hybrid)    │    │  (Beam      │    │(9 checks)│
+               └──────────────┘    │   Search)   │    └────┬─────┘
+                                   └─────────────┘         │
+                          ┌──────────────┐                 ▼
+                          │  DNA Registry│◀────── ┌──────────────┐
+                          │  (Templates) │        │  Executor    │
+                          └──────────────┘        │ (Resilient)  │
+                                                  └──────┬───────┘
+                                                         │
+                          ┌──────────────┐              ▼
+                          │  Capability  │◀────── ┌──────────────┐
+                          │   Registry   │        │  Evaluator   │
+                          │  + Fitness   │        │  + Evolution │
+                          └──────────────┘        └──────────────┘
+                                                         │
+                                                    🔁 Recursive
+                                                       Self-Improve
+```
+
+---
+
+## Key Concepts
+
+| Concept | Description |
+|---------|-------------|
+| **Intent** | A structured goal with quality gates, constraints, and oversight level |
+| **Capability** | The smallest executable unit — a typed contract with fitness metrics |
+| **Architecture DNA** | A reusable, persisted blueprint for a successful agent graph |
+| **Decomposition** | Breaking a goal into sub-requirements via patterns, templates, or LLM |
+| **Beam Search** | Finding optimal capability compositions under cost/latency constraints |
+| **Evolution** | Self-improvement loop: score → update fitness → persist DNA → retry |
+
+---
+
+## Minimum Requirements
+
+- Python ≥ 3.10
+- `pydantic`, `sqlalchemy`, `numpy`
+- Optional: `openai` for embeddings/LLM, `langgraph` for adapter
+
+---
+
+**RADOS v2.0 — The system that can architect itself can architect anything.**
